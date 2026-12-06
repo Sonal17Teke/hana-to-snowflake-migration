@@ -1,0 +1,73 @@
+name: dbt CI Pipeline
+
+on:
+  pull_request: 
+    branches:
+      - main
+  
+jobs:
+  dbt-ci:
+   name: Test dbt models
+   runs-on: ubuntu-latest
+
+   steps:
+   # Step 1: Download feature branch code
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+  # Step 2: Install Python
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with: 
+              python-version: "3.11"
+              
+    # Step 3 : Install dbt
+      - name: Install dbt snowflake
+        run: pip install dbt-snowflake
+        
+  # Step 4 Configure Snowflake connection
+      - name: Configure Snowflake
+        env:
+           SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+           SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+           SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_PASSWORD }}
+        
+        run: |
+          mkdir -p ~/.dbt
+          cat> ~/.dbt/profiles.yml <<'EOF'
+          hana_snowflake_project:
+              target: ci
+              outputs:
+                 ci:
+                 type: snowflake
+                 account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+                 user: "{{ env_var('SNOWFLAKE_USER)}}"
+                 password: "{{ env_var('SNOWFLAKE_PASSWORD)}}"
+                 role: TRANSFORMER
+                 database: MIGRATION_DB
+                 warehouse: DBT_WH
+                 schema: DBT_CI
+                 threads: 4
+                 
+            EOF
+            
+    # Step 5: Install dbt packages
+      - name: Install dbt dependencies
+        run: dbt deps
+        
+    # Step 6: Validate SQL
+      - name: Compile dbt models
+        run: dbt compile --target ci
+    
+    # Step 7: Excecute models and tests
+      - name: Build and test dbt models
+        run: dbt build --target ci
+    
+       
+      
+         
+    
+
+     
+    
+        
