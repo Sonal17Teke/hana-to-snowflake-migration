@@ -35,6 +35,8 @@ jobs:
         run: |
           mkdir -p ~/.dbt
           cat> ~/.dbt/profiles.yml <<'EOF'
+          # Replace hana_snowflake_project with profile name configured in 
+          # dbt_project.yml and profiles.yml
           hana_snowflake_project:
               target: ci
               outputs:
